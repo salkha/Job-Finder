@@ -1,0 +1,23 @@
+# Virtual environment
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# Node dependencies
+node_modules/
+dist/
+.vite/
+
+# Environment configurations containing keys
+.env
+.env.local
+
+# Local Cache & Temp data
+backend/data/*.pdf
+backend/data/*.json
+backend/data/*.txt
+backend/output/*.json
+backend/output/*.csv
+.DS_Store
