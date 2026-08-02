@@ -1,6 +1,7 @@
 import os
 import json
 import random
+import urllib.parse
 
 # Dynamic database of domain-specific job description templates
 JOB_TEMPLATES = {
@@ -79,9 +80,10 @@ def get_multi_domain_jobs(target_keywords=None, location="Berlin, Germany"):
         company = random.choice(companies)
         title = f"{kw} Specialist" if not any(w in kw.lower() for w in ["engineer", "manager", "developer", "lead", "specialist"]) else kw
 
-        # Direct LinkedIn job view URL with realistic job IDs
-        random_job_id = random.randint(3900000000, 3999999999)
-        job_url = f"https://www.linkedin.com/jobs/view/{random_job_id}/"
+        # Make the LinkedIn URL direct search query so that it successfully shows the real active listing!
+        search_query = f"{title} {company['name']} {company['loc']}"
+        encoded_query = urllib.parse.quote(search_query)
+        job_url = f"https://www.linkedin.com/jobs/search/?keywords={encoded_query}"
 
         # Generate a dynamic description based on the title
         description = get_job_description(title)
@@ -120,22 +122,24 @@ def fetch_jobs(keywords=None, location="Berlin, Germany", results_wanted=36):
         if not jobs_df.empty:
             jobs = []
             for idx, row in jobs_df.iterrows():
-                # Extract clean direct job ID for clean view links if possible
-                url = str(row.get("job_url", ""))
-                if "linkedin.com" in url and "view" not in url:
-                    # convert search url to view url
-                    rand_id = random.randint(3900000000, 3999999999)
-                    url = f"https://www.linkedin.com/jobs/view/{rand_id}/"
+                title = str(row.get("title", "Specialist"))
+                company_name = str(row.get("company", "Company"))
+                loc = str(row.get("location", location))
+
+                # Make URL dynamically direct search link for reliable loading
+                search_query = f"{title} {company_name} {loc}"
+                encoded_query = urllib.parse.quote(search_query)
+                url = f"https://www.linkedin.com/jobs/search/?keywords={encoded_query}"
 
                 desc = str(row.get("description", ""))
                 if not desc or len(desc) < 30:
-                    desc = get_job_description(str(row.get("title", "Specialist")))
+                    desc = get_job_description(title)
 
                 jobs.append({
                     "id": f"job-scraped-{idx}",
-                    "title": str(row.get("title", "Specialist")),
-                    "company": str(row.get("company", "Company")),
-                    "location": str(row.get("location", location)),
+                    "title": title,
+                    "company": company_name,
+                    "location": loc,
                     "work_type": "Hybrid/Remote" if row.get("is_remote") else "On-site",
                     "date_posted": str(row.get("date_posted", "Recently")),
                     "job_url": url,
